@@ -1,9 +1,35 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { initialState, reduce, actions, type Phase } from '@wavelength/engine';
+import {
+  initialState,
+  reduce,
+  actions,
+  CATEGORIES,
+  type CategoryPair,
+  type Phase,
+} from '@wavelength/engine';
 import Dial from './components/Dial.tsx';
+import DeckEditor from './components/DeckEditor.tsx';
 import { BackgroundBubbles, BubbleBurst, Confetti } from './components/Bubbles.tsx';
 import { sounds } from './sounds.ts';
+
+const CUSTOM_CARDS_KEY = 'wavelength-custom-cards';
+const INCLUDE_BUILTIN_KEY = 'wavelength-include-builtin';
+
+function loadCustomCards(): CategoryPair[] {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CARDS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (c): c is CategoryPair =>
+        c && typeof c.left === 'string' && typeof c.right === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
 
 const SCORE_MESSAGES: Record<number, { text: string; emoji: string }> = {
   4: { text: 'BULLSEYE! Same wavelength!', emoji: '🌊💙' },
@@ -21,7 +47,20 @@ export default function App() {
   const [muted, setMuted] = useState(false);
   const [burst, setBurst] = useState(0);
   const [showScore, setShowScore] = useState(false);
+  const [deckOpen, setDeckOpen] = useState(false);
+  const [customCards, setCustomCards] = useState<CategoryPair[]>(loadCustomCards);
+  const [includeBuiltIn, setIncludeBuiltIn] = useState(
+    () => localStorage.getItem(INCLUDE_BUILTIN_KEY) !== 'false',
+  );
   const lastTickRef = useRef(90);
+
+  // Keep the engine's deck in sync with the user's deck settings.
+  useEffect(() => {
+    localStorage.setItem(CUSTOM_CARDS_KEY, JSON.stringify(customCards));
+    localStorage.setItem(INCLUDE_BUILTIN_KEY, String(includeBuiltIn));
+    const deck = includeBuiltIn ? [...CATEGORIES, ...customCards] : customCards;
+    dispatch(actions.setDeck(deck));
+  }, [customCards, includeBuiltIn]);
 
   const { phase, round, totalScore, target, category, guess, lastScore } = state;
 
@@ -84,9 +123,7 @@ export default function App() {
     setTurns((t) => t + 2);
     setPeeked(false);
     lastTickRef.current = 90;
-    dispatch(
-      phase === 'idle' ? actions.startRound() : actions.nextRound(undefined, category),
-    );
+    dispatch(phase === 'idle' ? actions.startRound(state) : actions.nextRound(state));
     play(sounds.click);
   };
 
@@ -97,7 +134,7 @@ export default function App() {
   };
 
   const rerollCategory = () => {
-    dispatch(actions.newCategory(undefined, category));
+    dispatch(actions.newCategory(state));
     play(sounds.click);
   };
 
@@ -149,6 +186,13 @@ export default function App() {
         <div className="chips">
           <span className="chip">round {Math.max(round, 1)}</span>
           <span className="chip chip--score">⭐ {totalScore} pts</span>
+          <button
+            className="chip chip--button"
+            onClick={() => setDeckOpen(true)}
+            aria-label="Edit deck"
+          >
+            🃏
+          </button>
           <button
             className="chip chip--button"
             onClick={() => setMuted((m) => !m)}
@@ -268,6 +312,15 @@ export default function App() {
           </PopButton>
         )}
       </section>
+
+      <DeckEditor
+        open={deckOpen}
+        onClose={() => setDeckOpen(false)}
+        customCards={customCards}
+        onChangeCustomCards={setCustomCards}
+        includeBuiltIn={includeBuiltIn}
+        onChangeIncludeBuiltIn={setIncludeBuiltIn}
+      />
 
       <footer className="footer">
         {phase === 'guessing'

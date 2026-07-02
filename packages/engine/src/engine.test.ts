@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { initialState, reduce, actions } from './game.ts';
 import { scoreForGuess, randomTarget, MIN_TARGET, MAX_TARGET, BAND_WIDTH } from './scoring.ts';
-import { randomCategory, CATEGORIES } from './categories.ts';
+import { drawCategory, categoryKey, CATEGORIES } from './categories.ts';
 
 // --- scoring bands ---
 assert.equal(scoreForGuess(90, 90), 4, 'dead center scores 4');
@@ -16,18 +16,12 @@ for (let i = 0; i < 1000; i++) {
   assert.ok(t >= MIN_TARGET && t <= MAX_TARGET, `target ${t} within bounds`);
 }
 
-// --- category reroll never repeats the excluded card ---
-const first = CATEGORIES[0];
-for (let i = 0; i < 200; i++) {
-  const next = randomCategory(Math.random, first);
-  assert.notDeepEqual(next, first, 'reroll changes category');
-}
-
 // --- full round walkthrough ---
 let state = initialState;
 state = reduce(state, { type: 'START_ROUND', target: 100, category: CATEGORIES[0] });
 assert.equal(state.phase, 'psychic');
 assert.equal(state.round, 1);
+assert.deepEqual(state.used, [categoryKey(CATEGORIES[0])], 'card marked as seen');
 
 state = reduce(state, { type: 'SPIN_TARGET', target: 60 });
 assert.equal(state.target, 60);
@@ -54,5 +48,70 @@ assert.equal(state.phase, 'psychic');
 state = reduce(state, actions.lockClue());
 state = reduce(state, actions.setGuess(500));
 assert.equal(state.guess, 178);
+
+// --- no category repeats within a game ---
+{
+  let s = initialState;
+  const seen = new Set<string>();
+  for (let round = 0; round < CATEGORIES.length; round++) {
+    s = reduce(s, round === 0 ? actions.startRound(s) : actions.nextRound(s));
+    const key = categoryKey(s.category!);
+    assert.ok(!seen.has(key), `round ${round + 1} repeated card ${key}`);
+    seen.add(key);
+    s = reduce(s, actions.lockClue());
+    s = reduce(s, actions.lockGuess());
+  }
+  assert.equal(seen.size, CATEGORIES.length, 'every card dealt exactly once per cycle');
+  // deck exhausted — the next draw starts a fresh cycle without crashing
+  s = reduce(s, actions.nextRound(s));
+  assert.ok(s.category, 'draws keep working after the deck runs dry');
+}
+
+// --- rerolls never repeat seen cards either ---
+{
+  let s = initialState;
+  s = reduce(s, actions.startRound(s));
+  const seen = new Set([categoryKey(s.category!)]);
+  for (let i = 0; i < 30; i++) {
+    s = reduce(s, actions.newCategory(s));
+    const key = categoryKey(s.category!);
+    assert.ok(!seen.has(key), `reroll ${i} repeated card ${key}`);
+    seen.add(key);
+  }
+}
+
+// --- custom decks ---
+{
+  const custom = [
+    { left: 'Bug', right: 'Feature' },
+    { left: 'Tabs', right: 'Spaces' },
+    { left: 'Frontend', right: 'Backend' },
+  ];
+  let s = reduce(initialState, actions.setDeck(custom));
+  assert.equal(s.deck.length, 3);
+  for (let round = 0; round < 6; round++) {
+    s = reduce(s, round === 0 ? actions.startRound(s) : actions.nextRound(s));
+    assert.ok(
+      custom.some((c) => categoryKey(c) === categoryKey(s.category!)),
+      'only custom cards are dealt',
+    );
+    s = reduce(s, actions.lockClue());
+    s = reduce(s, actions.lockGuess());
+  }
+  // empty deck falls back to built-ins
+  const fallback = reduce(initialState, actions.setDeck([]));
+  assert.equal(fallback.deck.length, CATEGORIES.length);
+  // reset keeps the configured deck but forgets seen cards
+  const afterReset = reduce(s, actions.reset());
+  assert.equal(afterReset.deck.length, 3);
+  assert.equal(afterReset.used.length, 0);
+}
+
+// --- drawCategory with a single-card deck doesn't loop forever ---
+{
+  const single = { left: 'Solo', right: 'Card' };
+  const drawn = drawCategory({ deck: [single], used: [categoryKey(single)], category: single });
+  assert.deepEqual(drawn, single);
+}
 
 console.log('engine tests passed ✓');

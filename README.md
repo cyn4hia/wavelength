@@ -8,6 +8,10 @@ Are we on the same wavelength? A summery, bubbly online replica of the party gam
 2. **The Guessers** rotate the dial to where they think the clue lands and lock it in.
 3. The cover slides open: **4 points** for the center band, **3** and **2** for the bands around it.
 
+Cards never repeat within a game (until the whole deck has been played), and
+the 🃏 chip opens the deck editor — add your own custom spectrums (saved in
+your browser) and optionally switch off the ~90 built-in cards.
+
 ## Run locally
 
 ```bash

@@ -11,5 +11,5 @@ export {
   randomTarget,
   type Rng,
 } from './scoring.ts';
-export { CATEGORIES, randomCategory } from './categories.ts';
+export { CATEGORIES, categoryKey, drawCategory } from './categories.ts';
 export { initialState, reduce, actions } from './game.ts';

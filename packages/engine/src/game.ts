@@ -1,6 +1,6 @@
-import type { Action, GameState } from './types.ts';
+import type { Action, CategoryPair, GameState } from './types.ts';
 import { clampAngle, scoreForGuess, randomTarget, type Rng } from './scoring.ts';
-import { randomCategory } from './categories.ts';
+import { CATEGORIES, categoryKey, drawCategory } from './categories.ts';
 
 export const initialState: GameState = {
   phase: 'idle',
@@ -10,7 +10,17 @@ export const initialState: GameState = {
   category: null,
   guess: 90,
   lastScore: null,
+  deck: [...CATEGORIES],
+  used: [],
 };
+
+/** Record a card as seen; when the whole deck has been seen, start a new cycle. */
+function markUsed(state: GameState, category: CategoryPair): string[] {
+  const key = categoryKey(category);
+  let used = state.used.includes(key) ? state.used : [...state.used, key];
+  if (used.length >= state.deck.length) used = [key];
+  return used;
+}
 
 /**
  * Pure reducer — all randomness arrives inside the action payload so the
@@ -27,6 +37,7 @@ export function reduce(state: GameState, action: Action): GameState {
         round: state.round + 1,
         target: action.target,
         category: action.category,
+        used: markUsed(state, action.category),
         guess: 90,
         lastScore: null,
       };
@@ -37,7 +48,11 @@ export function reduce(state: GameState, action: Action): GameState {
 
     case 'NEW_CATEGORY':
       if (state.phase !== 'psychic') return state;
-      return { ...state, category: action.category };
+      return {
+        ...state,
+        category: action.category,
+        used: markUsed(state, action.category),
+      };
 
     case 'LOCK_CLUE':
       if (state.phase !== 'psychic') return state;
@@ -58,36 +73,47 @@ export function reduce(state: GameState, action: Action): GameState {
       };
     }
 
+    case 'SET_DECK': {
+      const deck = action.deck.length > 0 ? action.deck : [...CATEGORIES];
+      const keys = new Set(deck.map(categoryKey));
+      return { ...state, deck, used: state.used.filter((k) => keys.has(k)) };
+    }
+
     case 'RESET':
-      return initialState;
+      // A new game forgets seen cards but keeps the configured deck.
+      return { ...initialState, deck: state.deck };
 
     default:
       return state;
   }
 }
 
-/** Action creators that own the randomness, keeping `reduce` pure. */
+/**
+ * Action creators own the randomness, keeping `reduce` pure. Draw actions
+ * need the current state so they never repeat a card already played.
+ */
 export const actions = {
-  startRound: (rng: Rng = Math.random): Action => ({
+  startRound: (state: GameState, rng: Rng = Math.random): Action => ({
     type: 'START_ROUND',
     target: randomTarget(rng),
-    category: randomCategory(rng),
+    category: drawCategory(state, rng),
   }),
-  nextRound: (rng: Rng = Math.random, exclude?: GameState['category']): Action => ({
+  nextRound: (state: GameState, rng: Rng = Math.random): Action => ({
     type: 'NEXT_ROUND',
     target: randomTarget(rng),
-    category: randomCategory(rng, exclude),
+    category: drawCategory(state, rng),
   }),
   spinTarget: (rng: Rng = Math.random): Action => ({
     type: 'SPIN_TARGET',
     target: randomTarget(rng),
   }),
-  newCategory: (rng: Rng = Math.random, exclude?: GameState['category']): Action => ({
+  newCategory: (state: GameState, rng: Rng = Math.random): Action => ({
     type: 'NEW_CATEGORY',
-    category: randomCategory(rng, exclude),
+    category: drawCategory(state, rng),
   }),
   lockClue: (): Action => ({ type: 'LOCK_CLUE' }),
   setGuess: (angle: number): Action => ({ type: 'SET_GUESS', angle }),
   lockGuess: (): Action => ({ type: 'LOCK_GUESS' }),
+  setDeck: (deck: CategoryPair[]): Action => ({ type: 'SET_DECK', deck }),
   reset: (): Action => ({ type: 'RESET' }),
 };

@@ -26,6 +26,10 @@ export interface GameState {
   guess: number;
   /** Points earned in the most recently revealed round. */
   lastScore: number | null;
+  /** The card pool for this game (built-in and/or custom cards). */
+  deck: CategoryPair[];
+  /** Keys of cards already seen this game — no repeats until the deck runs dry. */
+  used: string[];
 }
 
 export type Action =
@@ -36,4 +40,5 @@ export type Action =
   | { type: 'SET_GUESS'; angle: number }
   | { type: 'LOCK_GUESS' }
   | { type: 'NEXT_ROUND'; target: number; category: CategoryPair }
+  | { type: 'SET_DECK'; deck: CategoryPair[] }
   | { type: 'RESET' };

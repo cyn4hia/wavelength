@@ -8,6 +8,10 @@
   --band-4: #5fb4d9;
   --pill-left: #ff9770;
   --pill-right: #70c1ff;
+  /* vertical space taken by everything that isn't the dial —
+     used to size the dial so the whole game always fits the screen */
+  --chrome-h: 420px;
+  --dial-w: min(94vw, 680px, calc((100dvh - var(--chrome-h)) * 1.674));
 }
 
 * {
@@ -19,7 +23,8 @@
 html,
 body,
 #root {
-  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
@@ -30,17 +35,17 @@ body {
     radial-gradient(circle at 88% 20%, rgba(255, 150, 160, 0.35) 0%, rgba(255, 150, 160, 0) 40%),
     linear-gradient(180deg, #ffe9c2 0%, #b3e5ff 52%, #9fe8cf 100%);
   background-attachment: fixed;
-  overflow-x: hidden;
 }
 
 .app {
   position: relative;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 16px 28px;
-  gap: 6px;
+  padding: 12px 16px;
 }
 
 /* ---------- header ---------- */
@@ -48,12 +53,13 @@ body {
 .header {
   text-align: center;
   z-index: 2;
+  flex-shrink: 0;
 }
 
 .title {
   font-family: 'Baloo 2', cursive;
   font-weight: 800;
-  font-size: clamp(2.6rem, 7vw, 4rem);
+  font-size: clamp(1.8rem, 4.5vh, 3.4rem);
   letter-spacing: 0.02em;
   line-height: 1;
   background: linear-gradient(90deg, #ff7a59 0%, #ffb14d 30%, #2ec4b6 65%, #5fb4d9 100%);
@@ -67,23 +73,24 @@ body {
   font-weight: 700;
   opacity: 0.75;
   margin-top: 2px;
+  font-size: clamp(0.8rem, 1.8vh, 1rem);
 }
 
 .chips {
   display: flex;
   gap: 8px;
   justify-content: center;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .chip {
   font-family: 'Baloo 2', cursive;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: clamp(0.8rem, 1.9vh, 0.95rem);
   background: rgba(255, 255, 255, 0.75);
   border: 2px solid rgba(30, 58, 95, 0.15);
   border-radius: 999px;
-  padding: 4px 14px;
+  padding: 3px 13px;
   backdrop-filter: blur(4px);
 }
 
@@ -106,28 +113,31 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   z-index: 2;
   width: 100%;
+  flex: 1;
+  min-height: 0;
 }
 
 .banner {
   font-family: 'Baloo 2', cursive;
   font-weight: 700;
-  font-size: clamp(1rem, 2.6vw, 1.25rem);
+  font-size: clamp(0.85rem, 2.2vh, 1.2rem);
   background: rgba(255, 255, 255, 0.85);
   border: 3px solid var(--navy);
   border-radius: 999px;
-  padding: 8px 22px;
-  margin: 10px 0 4px;
+  padding: 6px 20px;
+  margin-bottom: 6px;
   box-shadow: 0 4px 0 rgba(30, 58, 95, 0.25);
   text-align: center;
   max-width: min(92vw, 620px);
+  flex-shrink: 0;
 }
 
 .dial-wrap {
   position: relative;
-  width: min(94vw, 720px);
-  margin-top: 6px;
+  width: var(--dial-w);
 }
 
 .dial {
@@ -206,7 +216,7 @@ body {
   background: rgba(255, 255, 255, 0.94);
   border: 4px solid var(--navy);
   border-radius: 26px;
-  padding: 14px 30px;
+  padding: 10px 26px;
   box-shadow: 0 8px 0 rgba(30, 58, 95, 0.3);
   pointer-events: none;
 }
@@ -214,7 +224,7 @@ body {
 .score-pop__points {
   font-family: 'Baloo 2', cursive;
   font-weight: 800;
-  font-size: 3rem;
+  font-size: clamp(1.8rem, 5vh, 3rem);
   line-height: 1;
 }
 
@@ -226,34 +236,37 @@ body {
 .score-pop__text {
   font-family: 'Baloo 2', cursive;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: clamp(0.85rem, 2vh, 1.05rem);
   white-space: nowrap;
 }
 
 /* ---------- category pills ---------- */
 
 .category-row {
-  width: min(94vw, 720px);
-  margin-top: -4px;
+  /* never narrower than ~460px (viewport permitting), so the pills
+     stay readable even when a short screen shrinks the dial */
+  width: max(var(--dial-w), min(92vw, 460px));
+  margin-top: 2px;
   z-index: 3;
+  flex-shrink: 0;
 }
 
 .category-pills {
   display: flex;
   justify-content: space-between;
-  gap: 90px;
+  gap: 12%;
 }
 
 .pill {
   font-family: 'Baloo 2', cursive;
   font-weight: 800;
-  font-size: clamp(0.95rem, 2.4vw, 1.2rem);
+  font-size: clamp(0.8rem, 2.1vh, 1.15rem);
   color: #fff;
-  padding: 10px 18px;
+  padding: 7px 15px;
   border-radius: 18px;
   box-shadow: 0 5px 0 rgba(30, 58, 95, 0.3);
   border: 3px solid rgba(255, 255, 255, 0.5);
-  max-width: 42%;
+  max-width: 44%;
   text-align: center;
 }
 
@@ -272,21 +285,23 @@ body {
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 12px;
   justify-content: center;
-  margin-top: 18px;
+  align-items: center;
+  margin-top: 8px;
   z-index: 2;
-  min-height: 64px;
+  min-height: clamp(48px, 8vh, 64px);
+  flex-shrink: 0;
 }
 
 .btn {
   font-family: 'Baloo 2', cursive;
   font-weight: 800;
-  font-size: 1.15rem;
+  font-size: clamp(0.9rem, 2.3vh, 1.15rem);
   color: #fff;
   border: none;
   border-radius: 999px;
-  padding: 14px 30px;
+  padding: clamp(8px, 1.6vh, 13px) clamp(16px, 3.5vw, 28px);
   cursor: pointer;
   box-shadow: 0 6px 0 rgba(30, 58, 95, 0.35);
 }
@@ -311,13 +326,200 @@ body {
 /* ---------- footer ---------- */
 
 .footer {
-  margin-top: auto;
-  padding-top: 16px;
+  padding-top: 8px;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: clamp(0.7rem, 1.7vh, 0.85rem);
   opacity: 0.65;
   text-align: center;
   z-index: 2;
+  flex-shrink: 0;
+}
+
+/* ---------- deck editor modal ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 58, 95, 0.45);
+  backdrop-filter: blur(3px);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal {
+  background: linear-gradient(180deg, #fffdf6, #fff3dc);
+  border: 4px solid var(--navy);
+  border-radius: 28px;
+  box-shadow: 0 10px 0 rgba(30, 58, 95, 0.35);
+  width: min(94vw, 520px);
+  max-height: min(86vh, 86dvh);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 22px;
+  gap: 12px;
+}
+
+.modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal__title {
+  font-family: 'Baloo 2', cursive;
+  font-weight: 800;
+  font-size: 1.5rem;
+}
+
+.modal__close {
+  font-family: 'Baloo 2', cursive;
+  font-weight: 800;
+  font-size: 1rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--navy);
+  background: #fff;
+  color: var(--navy);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.modal__close:hover {
+  transform: scale(1.12) rotate(90deg);
+}
+
+.deck-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.deck-toggle input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--teal);
+  cursor: pointer;
+}
+
+.deck-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.deck-input {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--navy);
+  background: #fff;
+  border: 3px solid rgba(30, 58, 95, 0.25);
+  border-radius: 14px;
+  padding: 9px 12px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.deck-input:focus {
+  border-color: var(--teal);
+}
+
+.deck-add__arrow {
+  font-weight: 800;
+  opacity: 0.6;
+}
+
+.deck-add__btn {
+  font-family: 'Baloo 2', cursive;
+  font-weight: 800;
+  font-size: 1.4rem;
+  line-height: 1;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  color: #fff;
+  background: linear-gradient(135deg, #3ddbc9, var(--teal));
+  box-shadow: 0 4px 0 rgba(30, 58, 95, 0.3);
+  cursor: pointer;
+}
+
+.deck-add__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.deck-list {
+  overflow-y: auto;
+  min-height: 60px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px;
+}
+
+.deck-empty {
+  font-weight: 600;
+  opacity: 0.6;
+  text-align: center;
+  padding: 14px 0;
+  font-size: 0.9rem;
+}
+
+.deck-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fff;
+  border: 3px solid rgba(30, 58, 95, 0.15);
+  border-radius: 16px;
+  padding: 8px 8px 8px 14px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.deck-card__text {
+  font-family: 'Baloo 2', cursive;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.deck-card__sep {
+  opacity: 0.45;
+  margin: 0 4px;
+}
+
+.deck-card__del {
+  border: none;
+  background: #ffe3e8;
+  border-radius: 10px;
+  padding: 5px 9px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.deck-card__del:hover {
+  transform: scale(1.1);
+  background: #ffc9d2;
+}
+
+.deck-count {
+  font-weight: 700;
+  font-size: 0.8rem;
+  opacity: 0.65;
+  text-align: center;
 }
 
 /* ---------- background bubbles ---------- */
@@ -351,9 +553,55 @@ body {
   }
 }
 
+/* ---------- squeeze modes ---------- */
+
+/* short screens: drop the fluff so the dial keeps room */
+@media (max-height: 760px) {
+  :root {
+    --chrome-h: 330px;
+  }
+  .tagline {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  :root {
+    --chrome-h: 280px;
+  }
+  .footer {
+    display: none;
+  }
+  .app {
+    padding: 8px 12px;
+  }
+}
+
+/* landscape phones: shed most chrome so the dial keeps a playable size */
+@media (max-height: 460px) {
+  :root {
+    --chrome-h: 235px;
+  }
+  .title {
+    font-size: 1.4rem;
+  }
+  .chips {
+    margin-top: 3px;
+  }
+  .banner {
+    border-width: 2px;
+    padding: 3px 14px;
+    margin-bottom: 3px;
+  }
+}
+
+/* narrow phones: buttons may wrap to two rows — budget for it */
 @media (max-width: 560px) {
+  :root {
+    --chrome-h: 380px;
+  }
   .category-pills {
-    gap: 40px;
+    gap: 8%;
   }
   .pill {
     max-width: 46%;
