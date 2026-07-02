@@ -1,0 +1,17 @@
+{
+  "name": "@wavelength/engine",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Framework-free Wavelength game engine: state machine, spectrum categories, target generation and scoring. No DOM, no React — importable by any frontend or a future game server.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "tsx src/engine.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  }
+}

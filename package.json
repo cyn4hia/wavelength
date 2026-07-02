@@ -1,0 +1,16 @@
+{
+  "name": "wavelength",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@wavelength/web",
+    "build": "npm run build --workspace=@wavelength/web",
+    "preview": "npm run preview --workspace=@wavelength/web",
+    "test": "npm run test --workspace=@wavelength/engine"
+  }
+}
